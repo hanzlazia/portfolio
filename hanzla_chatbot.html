@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Muhammad Hanzla's Personal Chatbot</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .chat-container {
+            width: 100%;
+            max-width: 800px;
+            height: 90vh;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .chat-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 25px;
+            text-align: center;
+            border-radius: 20px 20px 0 0;
+        }
+
+        .chat-header h1 {
+            font-size: 28px;
+            margin-bottom: 5px;
+        }
+
+        .chat-header p {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+
+        .message {
+            margin-bottom: 15px;
+            display: flex;
+            align-items: flex-start;
+            animation: fadeIn 0.3s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message.user {
+            justify-content: flex-end;
+        }
+
+        .message-content {
+            max-width: 70%;
+            padding: 12px 18px;
+            border-radius: 18px;
+            line-height: 1.5;
+        }
+
+        .message.bot .message-content {
+            background: white;
+            color: #333;
+            border-bottom-left-radius: 4px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+        }
+
+        .message.user .message-content {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-bottom-right-radius: 4px;
+        }
+
+        .message-label {
+            font-size: 11px;
+            color: #999;
+            margin-bottom: 5px;
+            font-weight: 600;
+        }
+
+        .chat-input-container {
+            padding: 20px;
+            background: white;
+            border-top: 1px solid #e0e0e0;
+        }
+
+        .chat-input-wrapper {
+            display: flex;
+            gap: 10px;
+        }
+
+        .chat-input {
+            flex: 1;
+            padding: 12px 18px;
+            border: 2px solid #e0e0e0;
+            border-radius: 25px;
+            font-size: 15px;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        .chat-input:focus {
+            border-color: #667eea;
+        }
+
+        .send-button {
+            padding: 12px 30px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 25px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .send-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .send-button:active {
+            transform: translateY(0);
+        }
+
+        .suggested-questions {
+            padding: 15px 20px;
+            background: #f9f9f9;
+            border-top: 1px solid #e0e0e0;
+        }
+
+        .suggested-questions h3 {
+            font-size: 13px;
+            color: #666;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .question-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .question-chip {
+            padding: 8px 15px;
+            background: white;
+            border: 1px solid #ddd;
+            border-radius: 20px;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .question-chip:hover {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+            transform: translateY(-1px);
+        }
+
+        .typing-indicator {
+            display: none;
+            padding: 10px 15px;
+            background: white;
+            border-radius: 18px;
+            width: fit-content;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+        }
+
+        .typing-indicator span {
+            height: 8px;
+            width: 8px;
+            background: #667eea;
+            border-radius: 50%;
+            display: inline-block;
+            margin: 0 2px;
+            animation: bounce 1.4s infinite ease-in-out;
+        }
+
+        .typing-indicator span:nth-child(1) {
+            animation-delay: -0.32s;
+        }
+
+        .typing-indicator span:nth-child(2) {
+            animation-delay: -0.16s;
+        }
+
+        @keyframes bounce {
+            0%, 80%, 100% {
+                transform: scale(0);
+            }
+            40% {
+                transform: scale(1);
+            }
+        }
+
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #888;
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #555;
+        }
+    </style>
+</head>
+<body>
+    <div class="chat-container">
+        <div class="chat-header">
+            <h1>🤖 Chat with Hanzla's Bot</h1>
+            <p>Ask me anything about Hanzla's research, education, projects, and professional background!</p>
+        </div>
+
+        <div class="chat-messages" id="chatMessages">
+            <div class="message bot">
+                <div>
+                    <div class="message-label">Bot</div>
+                    <div class="message-content">
+                        Hello! 👋 I'm Muhammad Hanzla's personal chatbot. I know everything about his academic background, research projects, publications, internships, and professional skills. Feel free to ask me anything! Try one of the suggested questions below or ask your own.
+                    </div>
+                </div>
+            </div>
+            <div class="typing-indicator" id="typingIndicator">
+                <span></span>
+                <span></span>
+                <span></span>
+            </div>
+        </div>
+
+        <div class="suggested-questions">
+            <h3>💡 Try asking:</h3>
+            <div class="question-chips">
+                <div class="question-chip" onclick="askQuestion('Tell me about yourself')">Tell me about yourself</div>
+                <div class="question-chip" onclick="askQuestion('What are your research interests?')">Research interests</div>
+                <div class="question-chip" onclick="askQuestion('Tell me about your projects')">Projects</div>
+                <div class="question-chip" onclick="askQuestion('What internships have you done?')">Experience</div>
+                <div class="question-chip" onclick="askQuestion('What are your skills?')">Skills</div>
+            </div>
+        </div>
+
+        <div class="chat-input-container">
+            <div class="chat-input-wrapper">
+                <input 
+                    type="text" 
+                    class="chat-input" 
+                    id="userInput" 
+                    placeholder="Type your question here..."
+                    onkeypress="handleKeyPress(event)"
+                >
+                <button class="send-button" onclick="sendMessage()">Send</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Comprehensive knowledge base about Muhammad Hanzla
+        const knowledgeBase = {
+            name: "Muhammad Hanzla",
+            contact: {
+                phone: "+92-311-2332211",
+                email: "hanzlazia3@gmail.com",
+                university_email: "bsphy2214@pieas.edu.pk",
+                location: "Islamabad, Pakistan – 45650",
+                google_scholar: "Available"
+            },
+            education: {
+                university: "Pakistan Institute of Engineering and Applied Sciences (PIEAS)",
+                degree: "Bachelor of Science in Physics",
+                level: "Final-year undergraduate",
+                duration: "Sep 2022 – Present (Expected 2026)",
+                cgpa: "3.14/4.00",
+                location: "Islamabad, Pakistan"
+            },
+            objective: "Final-year Physics undergraduate at PIEAS with a keen interest in mathematical modeling, computational physics, and data-driven research. Combines analytical methods and deep learning to study real-world scientific problems. Aims to gain research experience in interdisciplinary projects that apply mathematics and computation to solve challenges in science and engineering.",
+            
+            research_interests: [
+                "Mathematical Modeling",
+                "Computational Physics", 
+                "Data-driven Research",
+                "Deep Learning Applications",
+                "AI/ML in Physics",
+                "Condensed Matter Physics",
+                "Medical Physics and Biomedical Imaging",
+                "How matter impacts the human body",
+                "Quantum Computing",
+                "Nanophotonics"
+            ],
+
+            internships: [
+                {
+                    organization: "Pakistan Institute of Nuclear Science and Technology (PINSTECH)",
+                    position: "Intern – Isotope Production Division",
+                    duration: "July 2025 – August 2025",
+                    location: "Islamabad, Pakistan",
+                    description: "Completed hands-on internship covering complete medical isotope production cycle under IAEA standards",
+                    responsibilities: [
+                        "Operated in Iodine Production Lab and Mo Production & Separation Lab for synthesis, separation, and purification of isotopes",
+                        "Assisted in design, fabrication, and dispatch of Mo generators in Molybdenum Generator Lab",
+                        "Performed isotope quality control using alpha, beta, and gamma detectors ensuring IAEA safety compliance"
+                    ],
+                    skills: "Radiochemistry, isotope separation, radiation detection, nuclear safety, radioactive waste management"
+                },
+                {
+                    organization: "National Institute for Laser and Optronics (NILOP)",
+                    position: "Intern – Materials Science Division",
+                    duration: "July 2024 – September 2024",
+                    location: "Islamabad, Pakistan",
+                    description: "Conducted experimental work on polymer synthesis and material characterization",
+                    responsibilities: [
+                        "Utilized XRD, FTIR, and SEM techniques to analyze structural and surface properties of synthesized polymers",
+                        "Studied correlation between synthesis parameters and resulting physical properties"
+                    ],
+                    skills: "Polymer synthesis, materials characterization, XRD, FTIR, SEM, data analysis"
+                }
+            ],
+
+            projects: [
+                {
+                    title: "Morlet Wavelet Neural Networks for Disease Spread Prediction (SEIR Model)",
+                    year: "2025 – Present",
+                    description: "Developing a Morlet wavelet-based neural network to improve epidemic forecasting accuracy in SEIR models",
+                    type: "Final Year Project (FYP)"
+                },
+                {
+                    title: "Nanoparticles Synthesis and Their Applications in Medical Imaging",
+                    year: "2024",
+                    description: "Synthesized Gd(OH)3 nanoparticles doped with Er and Yb; characterized for potential use as MRI and CT contrast agents",
+                    relevance: "Demonstrates interest in how matter impacts the human body through medical imaging"
+                },
+                {
+                    title: "Alzheimer's Classification Using Deep Learning",
+                    year: "2024",
+                    description: "Built attention-enhanced CNN models achieving 99% accuracy for early Alzheimer's detection from MRI data",
+                    relevance: "AI/ML application in medical physics"
+                },
+                {
+                    title: "Determination of Coefficient of Kinetic Friction and Acceleration in a Two-Body System",
+                    year: "2023",
+                    description: "Designed an undergraduate lab manual and experiment setup to measure kinetic friction and acceleration"
+                }
+            ],
+
+            publications: [
+                {
+                    authors: "Muhammad Own Raza, Muhammad Hanzla, Mahnoor Mukhtiar, Nadeem Shaukat",
+                    year: "2025",
+                    title: "Advanced Flood Risk Assessment Using a Novel Hybrid Transformer-SE-ANN Framework",
+                    status: "Preprint",
+                    link: "rs.3.rs-7103826/v2"
+                },
+                {
+                    authors: "Muhammad Hanzla, et al.",
+                    year: "2025",
+                    title: "Physics Informed Deep Learning for Real Time Optimization of PEM Fuel Cells in Electric Vehicles",
+                    status: "Preprint (under peer review for an 'Ionic' / Springer journal)",
+                    link: "rs.3.rs-7143014/v1"
+                }
+            ],
+
+            skills: {
+                programming: ["Python", "MATLAB", "C++", "LaTeX"],
+                datascience: ["TensorFlow", "NumPy", "Pandas", "Matplotlib"],
+                simulation: ["COMSOL Multiphysics", "OriginPro", "MATLAB Simulink"],
+                experimental: ["XRD", "SEM", "DLS"],
+                mathematical: ["MATLAB", "Excel", "Wolfram Mathematica", "Origin", "Jupyter Notebook"],
+                research: ["Scientific Writing", "Data Analysis", "Literature Review", "Experimental Design", "Statistical Interpretation"]
+            },
+
+            awards: [
+                "Fully Funded Undergraduate Scholarship (Merit-Based) at PIEAS (2022 – Present)",
+                "Full Scholarship – Introduction to Quantum Computing by Qubit by Qubit (Funded by Google Quantum AI) (2023 – 2024)",
+                "Winner – Integration BEE Competition, PIEAS Physics Department (2024)",
+                "Fully Funded Secondary and Higher Secondary Education, Punjab Daanish School (2015 – 2022)"
+            ],
+
+            leadership: [
+                "Head – Graphic Design & Media, Muawin Society PIEAS (2023 – 2024)",
+                "Captain – Basketball Team (Sportics '24 Champion), PIEAS Sports Society (2024)",
+                "General Secretary, PIEAS Blood Donation Society (2024 – 2025)"
+            ],
+
+            certifications: [
+                "Introduction to Quantum Computing and Capstone Project (100+ Hours) – Qubit by Qubit (2023 – 2024)",
+                "Python for Data Science and Machine Learning Bootcamp – Udemy/Coursera (2024)",
+                "MATLAB Onramp and Deep Learning Onramp – MathWorks (2023)",
+                "Scientific Writing and Research Communication – PIEAS Research Society (2023)"
+            ],
+
+            languages: ["English (Fluent)", "Urdu (Native)", "Punjabi (Intermediate)"]
+        };
+
+        // Intelligent response system
+        function getBotResponse(userMessage) {
+            const msg = userMessage.toLowerCase();
+
+            // Introduction and general
+            if (msg.includes('who') || msg.includes('about yourself') || msg.includes('tell me about') || msg.includes('introduce')) {
+                return `I'm Muhammad Hanzla, a final-year Physics undergraduate at PIEAS (Pakistan Institute of Engineering and Applied Sciences). My work focuses on the intersection of physics, mathematics, and artificial intelligence.\n\n🎓 I have a keen interest in mathematical modeling, computational physics, and data-driven research. I combine analytical methods with deep learning to study real-world scientific problems.\n\n🔬 My research spans multiple fascinating areas: AI/ML applications in physics, condensed matter physics, medical physics, and biomedical imaging. I'm particularly interested in understanding how matter impacts the human body.\n\n📊 Currently, I'm working on my Final Year Project developing Morlet Wavelet Neural Networks for disease spread prediction using SEIR models.\n\n📧 Contact: hanzlazia3@gmail.com | +92-311-2332211\n📍 Location: Islamabad, Pakistan`;
+            }
+
+            // Education
+            if (msg.includes('study') || msg.includes('education') || msg.includes('university') || msg.includes('pieas') || msg.includes('degree') || msg.includes('cgpa') || msg.includes('gpa')) {
+                return `📚 EDUCATION:\n\n🎓 Bachelor of Science in Physics\nPakistan Institute of Engineering and Applied Sciences (PIEAS)\n📅 Sep 2022 – Present (Expected 2026)\n📊 Current CGPA: 3.14/4.00\n📍 Islamabad, Pakistan\n\n🏫 Pre-University Education:\nPunjab Daanish School (Boys), Fazilpur\nFSc, Pre-Engineering: 1005/1100 (Mar 2020 – Jul 2022)\n\n🏫 Secondary Education:\nPunjab Daanish School (Boys), Fazilpur\nMatriculation, Science: 1021/1100 (Mar 2018 – Mar 2020)\n\nI'm currently in my final year and actively working on cutting-edge research projects!`;
+            }
+
+            // Research interests
+            if (msg.includes('research') && (msg.includes('interest') || msg.includes('area') || msg.includes('focus'))) {
+                return `🔬 RESEARCH INTERESTS:\n\nMy research interests lie at the interdisciplinary intersection of physics, mathematics, and artificial intelligence:\n\n🧮 Mathematical Modeling & Computational Physics\n🤖 Deep Learning & AI/ML Applications in Physics\n⚛️ Condensed Matter Physics\n🏥 Medical Physics & Biomedical Imaging\n🧬 How Matter Impacts the Human Body\n💻 Quantum Computing\n✨ Nanophotonics\n📊 Data-driven Research\n\nI aim to gain research experience in interdisciplinary projects that apply mathematics and computation to solve real-world challenges in science and engineering. My work demonstrates a bridge between fundamental physics and practical applications in healthcare and technology.`;
+            }
+
+            // FYP / Final Year Project
+            if (msg.includes('fyp') || msg.includes('final year') || msg.includes('thesis') || msg.includes('current project')) {
+                return `🎯 FINAL YEAR PROJECT (FYP):\n\n📊 Title: "Morlet Wavelet Neural Networks for Disease Spread Prediction (SEIR Model)"\n📅 Duration: 2025 – Present\n\n🔬 Project Overview:\nI'm developing a Morlet wavelet-based neural network to improve epidemic forecasting accuracy using SEIR (Susceptible-Exposed-Infected-Recovered) models. This project combines advanced mathematical techniques with deep learning to predict disease spread patterns more accurately.\n\n💡 Why This Matters:\nAccurate epidemic forecasting is crucial for public health planning and response. By integrating wavelet analysis with neural networks, we can capture both temporal and frequency domain features of disease spread dynamics.\n\n👨‍🏫 Supervisor: Dr. Nadeem Shaukat (Professor, Center for Mathematical Sciences, PIEAS)`;
+            }
+
+            // Projects
+            if (msg.includes('project') && !msg.includes('final year')) {
+                return `🚀 RESEARCH PROJECTS:\n\n1️⃣ Morlet Wavelet Neural Networks for Disease Spread Prediction (2025 – Present)\n   • FYP: Developing wavelet-based neural networks for epidemic forecasting in SEIR models\n\n2️⃣ Nanoparticles Synthesis and Medical Imaging Applications (2024)\n   • Synthesized Gd(OH)3 nanoparticles doped with Er and Yb\n   • Characterized for potential use as MRI and CT contrast agents\n   • Demonstrates how matter impacts the human body through medical imaging\n\n3️⃣ Alzheimer's Classification Using Deep Learning (2024)\n   • Built attention-enhanced CNN models\n   • Achieved 99% accuracy for early Alzheimer's detection from MRI data\n   • AI/ML application in medical physics\n\n4️⃣ Kinetic Friction and Two-Body System Analysis (2023)\n   • Designed undergraduate lab manual and experiment setup\n   • Measured kinetic friction and acceleration\n\nThese projects showcase my interdisciplinary approach combining physics, AI/ML, and medical applications!`;
+            }
+
+            // Publications / Papers / Preprints
+            if (msg.includes('publication') || msg.includes('paper') || msg.includes('preprint') || msg.includes('research paper')) {
+                return `📄 PUBLICATIONS & PREPRINTS:\n\n[S.1] Muhammad Own Raza, Muhammad Hanzla, Mahnoor Mukhtiar, Nadeem Shaukat (2025)\n📖 "Advanced Flood Risk Assessment Using a Novel Hybrid Transformer-SE-ANN Framework"\n📍 Status: Preprint\n🔗 DOI: rs.3.rs-7103826/v2\n\n[S.2] Muhammad Hanzla, et al. (2025)\n📖 "Physics Informed Deep Learning for Real Time Optimization of PEM Fuel Cells in Electric Vehicles"\n📍 Status: Preprint (under peer review for an "Ionic" / Springer journal)\n🔗 DOI: rs.3.rs-7143014/v1\n\nBoth papers demonstrate my expertise in applying deep learning and physics-informed approaches to real-world engineering and environmental challenges!`;
+            }
+
+            // Internships / Experience
+            if (msg.includes('internship') || msg.includes('experience') || msg.includes('work') || msg.includes('pinstech') || msg.includes('nilop')) {
+                return `💼 PROFESSIONAL EXPERIENCE:\n\n🔬 Pakistan Institute of Nuclear Science and Technology (PINSTECH)\n📅 July 2025 – August 2025 | Isotope Production Division\n• Completed hands-on internship covering complete medical isotope production cycle under IAEA standards\n• Operated in Iodine Production Lab and Mo Production & Separation Lab\n• Assisted in Mo generator design, fabrication, and dispatch\n• Performed quality control using alpha, beta, and gamma detectors\n💡 Skills: Radiochemistry, isotope separation, radiation detection, nuclear safety\n\n🔬 National Institute for Laser and Optronics (NILOP)\n📅 July 2024 – September 2024 | Materials Science Division\n• Conducted experimental work on polymer synthesis and characterization\n• Utilized XRD, FTIR, and SEM techniques for structural analysis\n• Studied correlation between synthesis parameters and physical properties\n💡 Skills: Polymer synthesis, XRD, FTIR, SEM, data analysis\n\nThese internships provided hands-on experience in nuclear physics, materials science, and medical isotope production!`;
+            }
+
+            // Skills / Technical Skills
+            if (msg.includes('skill') || msg.includes('programming') || msg.includes('software') || msg.includes('tool')) {
+                return `💻 TECHNICAL SKILLS:\n\n🐍 Programming Languages:\nPython, MATLAB, C++, LaTeX\n\n📊 Data Science & Machine Learning:\nTensorFlow, NumPy, Pandas, Matplotlib\n\n⚙️ Simulation & Modeling Tools:\nCOMSOL Multiphysics, OriginPro, MATLAB Simulink\n\n🔬 Experimental & Characterization:\nXRD, SEM, DLS\n\n📐 Mathematical & Statistical Tools:\nMATLAB, Excel, Wolfram Mathematica, Origin, Jupyter Notebook\n\n📝 Research Skills:\nScientific Writing, Data Analysis, Literature Review, Experimental Design, Statistical Interpretation\n\nThese diverse skills enable me to tackle complex interdisciplinary research problems effectively!`;
+            }
+
+            // Medical Physics / How matter impacts body
+            if (msg.includes('medical physics') || msg.includes('matter impact') || msg.includes('body') || msg.includes('biomedical')) {
+                return `🏥 MEDICAL PHYSICS & HOW MATTER IMPACTS THE BODY:\n\nOne of my core research interests is understanding how matter interacts with and impacts the human body. This manifests in several ways:\n\n🔬 Medical Imaging Research:\n• Synthesized Gd(OH)3 nanoparticles doped with Er and Yb as MRI and CT contrast agents\n• Understanding how nanoparticles interact with biological tissue for enhanced imaging\n\n🧠 AI in Medical Diagnostics:\n• Built deep learning models (99% accuracy) for early Alzheimer's detection from MRI data\n• Bridging physics, AI, and healthcare\n\n☢️ Medical Isotope Production:\n• Gained hands-on experience at PINSTECH in medical isotope production\n• Understanding radiochemistry and how isotopes are used in diagnostics and treatment\n\n📊 Disease Modeling:\n• Current FYP on epidemic forecasting using advanced neural networks\n• Mathematical modeling of biological systems\n\nThis interdisciplinary approach combines condensed matter physics, AI/ML, and medical applications to advance healthcare technology!`;
+            }
+
+            // AI / Machine Learning / Deep Learning
+            if ((msg.includes('ai') || msg.includes('machine learning') || msg.includes('deep learning') || msg.includes('ml')) && !msg.includes('skill')) {
+                return `🤖 AI & MACHINE LEARNING EXPERTISE:\n\nI extensively apply AI/ML techniques to solve physics and real-world problems:\n\n🧠 Deep Learning Projects:\n• Alzheimer's Classification: Attention-enhanced CNN achieving 99% accuracy\n• Wavelet Neural Networks: Novel architecture for epidemic forecasting (FYP)\n• Transformer-SE-ANN: Hybrid framework for flood risk assessment (published preprint)\n\n⚡ Physics-Informed Deep Learning:\n• Real-time optimization of PEM Fuel Cells in Electric Vehicles (published preprint)\n• Combining physics principles with neural networks for better predictions\n\n🛠️ Technical Stack:\n• TensorFlow, NumPy, Pandas, Matplotlib\n• Python programming for ML applications\n• Data analysis and statistical interpretation\n\n🎓 Formal Training:\n• Python for Data Science and Machine Learning Bootcamp (Certified)\n• MATLAB Deep Learning Onramp (MathWorks Certified)\n\nMy approach bridges theoretical physics with practical AI applications in healthcare, energy, and environmental science!`;
+            }
+
+            // Awards / Honors / Achievements
+            if (msg.includes('award') || msg.includes('honor') || msg.includes('achievement') || msg.includes('scholarship') || msg.includes('winner')) {
+                return `🏆 HONORS & AWARDS:\n\n🎓 Fully Funded Undergraduate Scholarship (2022 – Present)\n   Merit-based full scholarship for BS Physics at PIEAS\n\n💻 Full Scholarship – Introduction to Quantum Computing (2023 – 2024)\n   Qubit by Qubit, The Coding School (Funded by Google Quantum AI)\n   Completed both semesters (100+ hours) on full funding\n\n🥇 Winner – Integration BEE Competition (2024)\n   Secured first position in inter-departmental integration contest at PIEAS Physics Department\n\n🎓 Fully Funded Secondary & Higher Secondary Education (2015 – 2022)\n   Seven years of fully funded education under Punjab Daanish Scholarship Program\n\nThese awards reflect consistent academic excellence and dedication to learning!`;
+            }
+
+            // Leadership / Extracurricular
+            if (msg.includes('leadership') || msg.includes('captain') || msg.includes('extracurricular') || msg.includes('activities')) {
+                return `👥 LEADERSHIP EXPERIENCE:\n\n🎨 Head – Graphic Design & Media (2023 – 2024)\n   Muawin Society, PIEAS\n   • Led creative media campaigns and awareness drives\n   • Designed posters and short films for welfare initiatives\n\n🏀 Captain – Basketball Team (2024)\n   PIEAS Sports Society – Sportics '24 Champion\n   • Led team to inter-university championship victory\n\n🩸 General Secretary (2024 – 2025)\n   PIEAS Blood Donation Society\n   • Organized blood donation drives and coordinated with hospitals\n   • Managed volunteer teams and awareness campaigns\n\n🤝 Volunteer & Peer Mentor (2023 – Present)\n   • Organized cleanliness and welfare drives (Muawin Society)\n   • Guided juniors in lab work as peer mentor\n   • Authored lab manual on kinetic friction and two-body motion\n\nThese experiences demonstrate teamwork, organizational skills, and commitment to community service!`;
+            }
+
+            // Certifications
+            if (msg.includes('certification') || msg.includes('certificate') || msg.includes('course')) {
+                return `📜 CERTIFICATIONS:\n\n⚛️ Introduction to Quantum Computing and Capstone Project (2023 – 2024)\n   Semester 1 & 2, 100+ Hours\n   Qubit by Qubit – The Coding School (Funded by Google Quantum AI)\n\n🐍 Python for Data Science and Machine Learning Bootcamp (2024)\n   Udemy / Coursera\n\n📊 MATLAB Onramp and Deep Learning Onramp (2023)\n   MathWorks Official Certification\n\n✍️ Scientific Writing and Research Communication (2023)\n   PIEAS Research Society\n\nThese certifications complement my academic training with specialized technical skills!`;
+            }
+
+            // Quantum Computing
+            if (msg.includes('quantum')) {
+                return `⚛️ QUANTUM COMPUTING EXPERTISE:\n\nI have formal training in quantum computing through a rigorous certification program:\n\n🎓 Certification: Introduction to Quantum Computing (2023 – 2024)\n   • Provider: Qubit by Qubit – The Coding School\n   • Funded by: Google Quantum AI\n   • Duration: 100+ hours (Both semesters)\n   • Full scholarship awarded\n\n📚 Topics Covered:\n   • Quantum circuits and algorithms\n   • Quantum gates and operations\n   • Capstone project implementation\n\n💡 Interest Area:\n   Quantum computing is one of my key research interests, representing the future of computational physics and information processing.\n\nThis training positions me at the cutting edge of quantum technology research!`;
+            }
+
+            // Contact information
+            if (msg.includes('contact') || msg.includes('email') || msg.includes('phone') || msg.includes('reach') || msg.includes('connect')) {
+                return `📧 CONTACT INFORMATION:\n\n✉️ Email: hanzlazia3@gmail.com\n🎓 University Email: bsphy2214@pieas.edu.pk\n📱 Phone: +92-311-2332211\n📍 Location: Islamabad, Pakistan – 45650\n🔬 Google Scholar: Available\n\nFeel free to reach out for research collaboration, project opportunities, or professional networking!`;
+            }
+
+            // Career goals / Future plans
+            if (msg.includes('goal') || msg.includes('future') || msg.includes('plan') || msg.includes('aspiration') || msg.includes('aim')) {
+                return `🎯 CAREER GOALS & OBJECTIVES:\n\nI aim to gain research experience in interdisciplinary projects that apply mathematics and computation to solve challenges in science and engineering.\n\n🔬 Research Focus:\n   • Mathematical modeling and computational physics\n   • Deep learning applications in physics\n   • Medical physics and biomedical imaging\n   • Understanding how matter impacts the human body\n   • Quantum computing and nanophotonics\n\n💡 Approach:\n   Combining analytical methods with deep learning to study real-world scientific problems\n\n🚀 Current Direction:\n   Working on cutting-edge projects at the intersection of AI, physics, and healthcare, with two preprints under review and active FYP research on epidemic forecasting.\n\nMy goal is to contribute meaningfully to the advancement of computational physics and its applications in solving real-world challenges!`;
+            }
+
+            // Condensed Matter Physics
+            if (msg.includes('condensed matter')) {
+                return `⚛️ CONDENSED MATTER PHYSICS INTEREST:\n\nCondensed matter physics is one of my core research interests, particularly in understanding material properties and their applications.\n\n🔬 Related Experience:\n\n📍 NILOP Internship (Materials Science Division):\n   • Polymer synthesis and characterization\n   • XRD, FTIR, and SEM analysis\n   • Studied correlation between synthesis parameters and physical properties\n\n🧬 Nanoparticles Research:\n   • Synthesized Gd(OH)3 nanoparticles doped with Er and Yb\n   • Characterized for MRI and CT contrast agent applications\n   • Understanding material properties at nanoscale\n\n✨ Research Interest Areas:\n   • Nanophotonics\n   • Material characterization\n   • How matter properties affect biological systems\n\nThis interest bridges fundamental physics with practical applications in materials science and medical imaging!`;
+            }
+
+            // Greetings
+            if (msg.includes('hello') || msg.includes('hi ') || msg === 'hi' || msg.includes('hey')) {
+                return `Hello! 👋 I'm Muhammad Hanzla's personal chatbot. I can tell you about his academic background, research projects, publications, internships, skills, and professional achievements. What would you like to know?`;
+            }
+
+            // Thanks
+            if (msg.includes('thank') || msg.includes('thanks')) {
+                return `You're welcome! 😊 If you have any more questions about Hanzla's research, education, projects, or professional background, feel free to ask!`;
+            }
+
+            // Personal questions (redirect to professional)
+            if (msg.includes('hobby') || msg.includes('favorite') || msg.includes('personal life') || msg.includes('family')) {
+                return `I'm focused on sharing information about Hanzla's professional career, education, research, and academic achievements. \n\n💡 I can tell you about:\n   • Research interests and projects\n   • Academic background and education\n   • Technical skills and expertise\n   • Publications and preprints\n   • Internship experiences\n   • Awards and achievements\n   • Leadership roles\n\nWhat aspect of his professional background would you like to explore?`;
+            }
+
+            // Default response with comprehensive suggestions
+            return `I'd be happy to tell you about Muhammad Hanzla! I have comprehensive information about:\n\n🎓 Education: BS Physics at PIEAS (Final Year)\n🔬 Research Interests: Mathematical modeling, AI/ML, Medical Physics, Condensed Matter\n🚀 Projects: FYP on Wavelet Neural Networks, Nanoparticles for Medical Imaging, Alzheimer's Detection\n📄 Publications: 2 preprints (flood risk assessment, fuel cell optimization)\n💼 Experience: PINSTECH (Isotope Production), NILOP (Materials Science)\n💻 Skills: Python, TensorFlow, MATLAB, COMSOL, XRD, SEM\n🏆 Awards: Merit scholarships, Quantum Computing certification (Google AI)\n👥 Leadership: Basketball Captain, Blood Donation Society Secretary\n\nWhat specific aspect would you like to know about?`;
+        }
+
+        function addMessage(content, isUser = false) {
+            const messagesContainer = document.getElementById('chatMessages');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${isUser ? 'user' : 'bot'}`;
+            
+            messageDiv.innerHTML = `
+                <div>
+                    <div class="message-label">${isUser ? 'You' : 'Bot'}</div>
+                    <div class="message-content">${content}</div>
+                </div>
+            `;
+            
+            messagesContainer.insertBefore(messageDiv, document.getElementById('typingIndicator'));
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        }
+
+        function showTypingIndicator() {
+            document.getElementById('typingIndicator').style.display = 'block';
+            document.getElementById('chatMessages').scrollTop = document.getElementById('chatMessages').scrollHeight;
+        }
+
+        function hideTypingIndicator() {
+            document.getElementById('typingIndicator').style.display = 'none';
+        }
+
+        function sendMessage() {
+            const input = document.getElementById('userInput');
+            const userMessage = input.value.trim();
+            
+            if (userMessage === '') return;
+            
+            // Add user message
+            addMessage(userMessage, true);
+            input.value = '';
+            
+            // Show typing indicator
+            showTypingIndicator();
+            
+            // Simulate thinking time and get response
+            setTimeout(() => {
+                hideTypingIndicator();
+                const botResponse = getBotResponse(userMessage);
+                addMessage(botResponse, false);
+            }, 800 + Math.random() * 700); // Random delay between 800-1500ms
+        }
+
+        function askQuestion(question) {
+            document.getElementById('userInput').value = question;
+            sendMessage();
+        }
+
+        function handleKeyPress(event) {
+            if (event.key === 'Enter') {
+                sendMessage();
+            }
+        }
+
+        // Focus input on load
+        window.onload = function() {
+            document.getElementById('userInput').focus();
+        };
+    </script>
+</body>
+</html>
